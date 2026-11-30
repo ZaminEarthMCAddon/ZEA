@@ -456,12 +456,14 @@ public final class MarketViewerScreen extends Screen {
         }
 
         /** The destination the navigator plans against — the chest when
-         * one was verified, the sign otherwise. */
+         * one was verified, the sign otherwise, and the shop's saved
+         * spawn reference riding along for the planner. */
         private static ShopDestination destinationOf(PhysicalShop shop,
                         @Nullable String town, @Nullable String nation, String serverId) {
                 return new ShopDestination(shop.shopId(), serverId, shop.world(),
                                 shop.chestPos() != null ? shop.chestPos() : shop.signPos(),
-                                shop.chestPos(), shop.owner(), town, nation, Instant.now());
+                                shop.chestPos(), shop.owner(), town, nation,
+                                shop.spawn(), Instant.now());
         }
 
         /**

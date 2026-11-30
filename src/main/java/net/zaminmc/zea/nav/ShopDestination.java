@@ -16,6 +16,11 @@ import java.time.Instant;
  * player leaves the target nation, when it is deliberately replaced,
  * or when the world session ends. There is deliberately no timeout: a
  * waypoint that vanishes on a timer is a waypoint the player lost.
+ *
+ * <p>It also carries the shop's saved spawn reference, in the canonical
+ * {@code /n spawn france} shape — claim data's resolution or the
+ * player's own annotation ({@code SpawnRef}). The planner runs it
+ * before guessing from town and nation.
  */
 public record ShopDestination(
 		String shopId,
@@ -26,6 +31,7 @@ public record ShopDestination(
 		@Nullable String owner,
 		@Nullable String town,
 		@Nullable String nation,
+		@Nullable String spawn,
 		Instant createdAt) {
 	public ShopDestination {
 		if (shopId == null || serverId == null || world == null || target == null

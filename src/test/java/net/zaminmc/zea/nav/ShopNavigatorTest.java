@@ -16,7 +16,44 @@ class ShopNavigatorTest {
 	private static ShopDestination destination(String town, String nation) {
 		return new ShopDestination("s|1", "earthmc.net", "minecraft:overworld",
 				new BlockPos(120, 64, -340), new BlockPos(120, 64, -341),
-				"Ayskow", town, nation, T);
+				"Ayskow", town, nation, null, T);
+	}
+
+	private static ShopDestination destination(String town, String nation, String spawn) {
+		return new ShopDestination("s|1", "earthmc.net", "minecraft:overworld",
+				new BlockPos(120, 64, -340), new BlockPos(120, 64, -341),
+				"Ayskow", town, nation, spawn, T);
+	}
+
+	@Test
+	void theSavedSpawnOutranksThePlannersGuesses() {
+		// The player typed the way in themselves (/n spawn france in the
+		// capture screen): the plan runs exactly that, even where the
+		// claim data would have guessed a town command.
+		ShopNavigator.Plan plan = ShopNavigator.plan(destination("Paris", "France", "/n spawn france"),
+				"Germany", "minecraft:overworld");
+
+		assertEquals("n spawn france", plan.spawnCommand());
+		assertTrue(plan.waypoint());
+		assertTrue(plan.explanation().contains("/n spawn france"));
+	}
+
+	@Test
+	void theSavedSpawnRunsEvenInsideTheDestinationNation() {
+		// A click on a Teleport plate is a teleport request: the saved
+		// spawn dispatches where the guesser would have held back.
+		ShopNavigator.Plan plan = ShopNavigator.plan(destination("Paris", "France", "/t spawn paris"),
+				"France", "minecraft:overworld");
+
+		assertEquals("t spawn paris", plan.spawnCommand());
+	}
+
+	@Test
+	void theSavedSpawnLosesItsSlashForDispatch() {
+		ShopNavigator.Plan plan = ShopNavigator.plan(destination(null, null, "/t spawn paris"),
+				null, "minecraft:overworld");
+
+		assertEquals("t spawn paris", plan.spawnCommand());
 	}
 
 	@Test
