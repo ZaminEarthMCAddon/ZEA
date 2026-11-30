@@ -130,11 +130,11 @@ class MarketViewerPresentationTest {
                 // A town-resolved shop plans "t spawn" — the gate stays open, so
                 // only the two no-command branches have viewer words.
                 ShopDestination inNation = new ShopDestination("shop-1", "earthmc.net", "minecraft:overworld",
-                                new BlockPos(100, 64, 200), null, "KoenigLuis", null, "Empire", T);
+                                new BlockPos(100, 64, 200), null, "KoenigLuis", null, "Empire", null, T);
                 assertEquals("No spawn needed — you are already in Empire",
                                 MarketViewerScreen.teleportBlockReason(inNation, "empire"));
                 ShopDestination unknown = new ShopDestination("shop-1", "earthmc.net", "minecraft:overworld",
-                                new BlockPos(100, 64, 200), null, "KoenigLuis", null, null, T);
+                                new BlockPos(100, 64, 200), null, "KoenigLuis", null, null, null, T);
                 assertEquals("No spawn command — this shop's town and nation are unknown",
                                 MarketViewerScreen.teleportBlockReason(unknown, null));
         }

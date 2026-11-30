@@ -5614,3 +5614,47 @@ line, and NEU's yellow LMB hint. The first pass caught the completion
 panel drawing its inputs at a relative offset in absolute space (the
 rows on top of the captured facts) and the rows overlapping each other
 at an 18 px pitch — both fixed and re-driven clean.
+
+## Pass: the teleport plate reads the saved spawn; the pane's tab becomes a toggle (2026-11-30)
+
+The maintainer's two reports from the dev.111 build. First: a spawn typed
+into the capture screen's own field left the viewer's Teleport plate dead —
+the gate planned from claim geometry alone and never read the shop's saved
+reference. The spawn now rides the destination: ShopDestination carries the
+shop's canonical reference, the planner runs it before guessing from town
+and nation (stripping the slash the dispatch path expects), and a click on
+a Teleport plate being a teleport request, the saved command dispatches
+even inside the destination nation — where the guesser would have held
+back, the player's own word goes out. The browser's navigate path takes
+the same route, and the navigator's tests pin the new order: the saved
+spawn outranks the guesses, runs inside the nation, loses its slash.
+
+Second: the item pane opened by the edge tab had no way back — hovering
+the sliver slid it in, and only the close-panes keybind slid it out. The
+tab is now NEU's toggle: while the pane is open the same 64 px arrow rides
+on top of the pane's right edge, mirrored to point back the way the pane
+came, brighter under the cursor with a "Hide item list" tooltip, and a
+click slides the pane away. The close goes through a guarded close — the
+search bar's open-when-searching rule stands down until the query changes
+— so closing against a live search no longer snaps the pane straight back.
+The keybind joins the same path.
+
+### Verification
+
+compileJava, compileTestJava and the unit suite green on JDK 25 (the NEU
+maven trickles from this sandbox, so the build resolves the one slow jar
+through a local mirror via an init script, never a build-file change).
+The headless drive (Xvfb + llvmpipe + the scripted client on a
+server-generated flat world) confirms it in frames: the pane now reads as
+a dark panel with all seven seeded variants and the open pane's edge tab
+hovering "Hide item list"; the same click slides it away and the 30%
+reopen tab waits at the edge; the diamond viewer shows "10 sellers ·
+Diamond", both sides' summaries ("BUYING best 460 · 2 shops"), the
+carousel's enabled arrows, "Shop 1 of 10", and the Teleport plate lit for
+KoenigLuis's saved spawn — while the emerald viewer shows the honest
+disabled states: side arrows dead (no buyers), Teleport greyed ("no spawn
+command"), the townless Where line printing its coords once. The drive
+also proved the pane's three glitches the maintainer saw were real: the
+two-percent-blue tint, the culled mirrored arrow, and a seed whose
+timestamp ties let the diamond offers swallow the specialty shops — the
+probe now pins the seed at seven variants.

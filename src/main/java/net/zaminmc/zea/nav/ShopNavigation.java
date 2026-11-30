@@ -52,7 +52,7 @@ public final class ShopNavigation {
 		BlockPos target = shop.chestPos() != null ? shop.chestPos() : shop.signPos();
 		ShopDestination destination = new ShopDestination(shop.shopId(), serverId,
 				shop.world(), target, shop.chestPos(), shop.owner(),
-				resolvedTown, resolvedNation, Instant.now());
+				resolvedTown, resolvedNation, shop.spawn(), Instant.now());
 		String playerNation = playerNation(shop.world());
 		ShopNavigator.Plan plan = ShopNavigator.plan(destination, playerNation, shop.world());
 		ShopDestinationTracker tracker = ZeaClient.destinationTracker();

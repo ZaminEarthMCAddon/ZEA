@@ -446,7 +446,7 @@ public abstract class ContainerScreenMixin implements HoveredSlotAccess, Contain
                                 && browserConfig.inventoryShopBrowserEnabled()
                                 && !zea$isCreative(self)
                                 && ZeaKeys.CLOSE_PANES.matches(event)) {
-                        browser.state().close();
+                        browser.closePane();
                         cir.setReturnValue(true);
                         return;
                 }

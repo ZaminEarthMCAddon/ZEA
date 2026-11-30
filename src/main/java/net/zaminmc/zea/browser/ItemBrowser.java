@@ -91,7 +91,7 @@ public final class ItemBrowser {
         // through at NEU's level.
         private static final int FG = 0xFF646464;
         private static final int FG_CUSTOM = 0xFF646464;
-        private static final int PANE_TINT = 0x060000FF;
+        private static final int PANE_TINT = 0xB0000000;
         /** The page pill's bevel, NEU's Color(177,177,177) and Color(50,50,50). */
         private static final int PILL_LIGHT = 0xFFB1B1B1;
         private static final int PILL_DARK = 0xFF323232;
@@ -118,6 +118,9 @@ public final class ItemBrowser {
         // NEU's three sliding elements, its LerpingFloat ported verbatim.
         private final Lerp paneOffset = new Lerp(1);
         private final Lerp tabOffset = new Lerp(BrowserGeometry.TAB_CLOSED_OFFSET, 50);
+        /** The query the pane was last closed against — the search bar's
+         * open-when-searching rule stands down for it until the text changes. */
+        private String closedQuery;
 
         // Per-frame geometry, recomputed from the live screen rectangle.
         private BrowserGeometry.@Nullable Metrics metrics;
@@ -193,20 +196,22 @@ public final class ItemBrowser {
                 int mx = Math.round(mouseX / unitToGui);
                 int my = Math.round(mouseY / unitToGui);
 
-                // NEU's openWhenSearching: a non-empty query opens the pane.
-                if (!normalizedQuery().isEmpty() && !state.isOpen()) {
-                        state.open();
+                // NEU's openWhenSearching: a non-empty query opens the pane —
+                // unless the player just closed it against this same query;
+                // a close sticks until the query changes.
+                if (!normalizedQuery().isEmpty() && !normalizedQuery().equals(closedQuery)
+                                && !state.isOpen()) {
+                        openPane();
                 }
                 // NEU's tab-open rule: while the pane is closed, hovering the
                 // protruding strip reopens it.
                 if (!state.isOpen() && BrowserGeometry.tabHover(metrics.screenWidth,
                                 Math.round(tabOffset.getValue()), mx, my, metrics.screenHeight)) {
-                        state.open();
+                        openPane();
                 }
 
                 graphics.pose().pushMatrix();
                 graphics.pose().scale(unitToGui, unitToGui);
-                drawTab(graphics, screen, mx, my);
 
                 if (itemFactor < 0.99f) {
                         drawPaneBackground(graphics);
@@ -214,7 +219,26 @@ public final class ItemBrowser {
                         drawGrid(graphics, screen, mx, my, mouseX, mouseY);
                         drawSortBar(graphics, screen, mx, my);
                 }
+                // The tab draws last: while the pane is open it rides on top
+                // of the pane's right edge as the send-it-back control.
+                drawTab(graphics, screen, mx, my, mouseX, mouseY);
                 graphics.pose().popMatrix();
+        }
+
+        /** Opens the pane, lifting any just-closed-against query guard. */
+        private void openPane() {
+                closedQuery = null;
+                state.open();
+        }
+
+        /**
+         * Closes the pane against the current query: the search bar's
+         * open-when-searching rule stands down until the text changes,
+         * so a close sticks while the text is unchanged.
+         */
+        public void closePane() {
+                closedQuery = normalizedQuery();
+                state.close();
         }
 
         /** NEU's animation state machine: tab and pane chase their targets. */
@@ -629,22 +653,45 @@ public final class ItemBrowser {
         // ------------------------------------------------------------------
 
         /**
-         * The reopen tab — NEU's edge tab: the 64 px arrow texture at 30%
-         * alpha, vertically centered at the screen's right edge; it slides
-         * away as the pane opens and hovering it, while closed, reopens.
+         * The edge tab — NEU's 64 px item_pane_tab_arrow. While the pane is
+         * closed it waits at the screen's right edge at 30% alpha and
+         * hovering its protruding strip reopens the pane. While the pane is
+         * open it rides on top of the pane's right edge, mirrored to point
+         * back the way the pane came, and clicking it sends the pane away —
+         * NEU's tab as a toggle, not a one-way door.
          */
         private void drawTab(GuiGraphicsExtractor graphics, AbstractContainerScreen<?> screen,
-                        int mouseX, int mouseY) {
+                        int mx, int my, double mouseX, double mouseY) {
                 BrowserGeometry.Metrics m = metrics;
                 if (m == null) {
                         return;
                 }
-                int tabOffsetValue = Math.round(tabOffset.getValue());
-                int[] tab = BrowserGeometry.tabBox(m.screenWidth, m.screenHeight, tabOffsetValue);
-                // NEU draws the arrow at 30% alpha while it waits at the edge.
-                graphics.blit(RenderPipelines.GUI_TEXTURED, NeuTextures.ITEM_PANE_TAB_ARROW,
-                                tab[0], tab[1], 0f, 0f, tab[2], tab[3], tab[2], tab[3], tab[2], tab[3],
-                                0x4DFFFFFF);
+                boolean open = state.isOpen();
+                int[] tab = open
+                                ? BrowserGeometry.tabBox(m.screenWidth, m.screenHeight, BrowserGeometry.TAB_CLOSED_OFFSET)
+                                : BrowserGeometry.tabBox(m.screenWidth, m.screenHeight, Math.round(tabOffset.getValue()));
+                boolean hovered = BrowserGeometry.contains(tab[0], tab[1], tab[2], tab[3], mx, my);
+                if (open) {
+                        // The same arrow, riding on top of the open pane's
+                        // right edge: brighter under the cursor, and the
+                        // tooltip names the action. The draw stays
+                        // unmirrored — a mirrored pose flips the quad's
+                        // winding and the GUI pipeline culls it into
+                        // invisibility.
+                        graphics.blit(RenderPipelines.GUI_TEXTURED, NeuTextures.ITEM_PANE_TAB_ARROW,
+                                        tab[0], tab[1], 0f, 0f, tab[2], tab[3], tab[2], tab[3], tab[2], tab[3],
+                                        hovered ? 0xD9FFFFFF : 0x66FFFFFF);
+                        if (hovered) {
+                                graphics.setTooltipForNextFrame(Minecraft.getInstance().font,
+                                                List.of(Component.literal("Hide item list")),
+                                                Optional.empty(), (int) mouseX, (int) mouseY);
+                        }
+                } else {
+                        // NEU draws the arrow at 30% alpha while it waits at the edge.
+                        graphics.blit(RenderPipelines.GUI_TEXTURED, NeuTextures.ITEM_PANE_TAB_ARROW,
+                                        tab[0], tab[1], 0f, 0f, tab[2], tab[3], tab[2], tab[3], tab[2], tab[3],
+                                        0x4DFFFFFF);
+                }
         }
 
         // ------------------------------------------------------------------
@@ -709,6 +756,16 @@ public final class ItemBrowser {
                         return false;
                 }
                 if (!state.isOpen()) {
+                        return true;
+                }
+                // The open pane's edge tab is the send-it-back control: a
+                // click slides the pane away, whatever sits under it.
+                int[] collapseTab = BrowserGeometry.tabBox(m.screenWidth, m.screenHeight,
+                                BrowserGeometry.TAB_CLOSED_OFFSET);
+                if (BrowserGeometry.contains(collapseTab[0], collapseTab[1],
+                                collapseTab[2], collapseTab[3], mx, my)) {
+                        closePane();
+                        playPressSound();
                         return true;
                 }
                 for (int[] button : BrowserGeometry.navButtons(m, paneLeft,

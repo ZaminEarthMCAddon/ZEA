@@ -50,6 +50,20 @@ public final class ShopNavigator {
 	 */
 	public static Plan plan(ShopDestination destination, @Nullable String playerNation,
 			@Nullable String currentWorld) {
+		if (destination.spawn() != null && !destination.spawn().isBlank()) {
+			// The shop's own way in — the player's word or claim data's
+			// resolution — outranks the planner's guesses. A click on a
+			// Teleport plate is a teleport request, so the saved command
+			// runs even inside the destination nation. Dispatch takes
+			// the command without its leading slash.
+			String reference = destination.spawn().trim();
+			String command = reference.startsWith("/")
+					? reference.substring(1).trim() : reference;
+			return new Plan(command, true,
+					"Following the shop's saved spawn (" + reference
+							+ ") — the server decides whether the spawn succeeds; "
+							+ "the waypoint marks the shop itself.");
+		}
 		boolean sameWorld = currentWorld == null || currentWorld.equals(destination.world());
 		if (playerNation != null && destination.nation() != null
 				&& playerNation.equalsIgnoreCase(destination.nation()) && sameWorld) {
