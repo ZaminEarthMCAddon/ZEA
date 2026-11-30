@@ -1,6 +1,7 @@
 package net.zaminmc.zea.buttons;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -8,9 +9,11 @@ import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.BlockItem;
@@ -161,10 +164,14 @@ public final class ButtonEditorScreen extends Screen {
                         if (suggestor != null) {
                                 suggestor.refresh();
                         }
+                        applyForm();
                 });
 
                 nameField = new EditBox(font, 0, 0, FIELD_WIDTH, FIELD_HEIGHT, Component.literal("Name"));
                 nameField.setMaxLength(InventoryButton.MAX_NAME_LENGTH);
+                // NEU's live edit: every keystroke lands on the button, so
+                // the canvas preview never lags the panel.
+                nameField.setResponder(text -> applyForm());
 
                 iconSearchField = new EditBox(font, 0, 0, FIELD_WIDTH, FIELD_HEIGHT, Component.literal("Icon"));
                 iconSearchField.setMaxLength(64);
@@ -520,6 +527,7 @@ public final class ButtonEditorScreen extends Screen {
 
                 ButtonPresets.Preset preset = presetAt(mouseX, mouseY);
                 if (preset != null) {
+                        uiClick();
                         closePanel(true);
                         owner.applyPreset(preset);
                         return true;
@@ -548,6 +556,7 @@ public final class ButtonEditorScreen extends Screen {
                         ButtonGeometry.Zone zone = target != null ? target.zone() : ButtonGeometry.Zone.RIGHT;
                         InventoryButton created = InventoryButton.newButton(owner.buttons().size() + 1,
                                         zone.name(), Math.max(0, target == null ? 0 : target.order()));
+                        uiClick();
                         owner.add(created);
                         openPanel(created);
                         drag.begin(created, canvasToScreenX(created), canvasToScreenY(created), mouseX, mouseY);
@@ -559,6 +568,7 @@ public final class ButtonEditorScreen extends Screen {
         }
 
         private void select(InventoryButton button) {
+                uiClick();
                 if (selected() == null || !selected().id().equals(button.id())) {
                         closePanel(true);
                         form = new ButtonEditForm(button);
@@ -605,8 +615,22 @@ public final class ButtonEditorScreen extends Screen {
                                 form.button().text(),
                                 form.button().tooltip());
                 if (result instanceof ButtonEditForm.Result.Saved saved) {
+                        for (InventoryButton stored : owner.buttons()) {
+                                if (stored.id().equals(saved.button().id())) {
+                                        if (!stored.equals(saved.button())) {
+                                                owner.upsert(saved.button());
+                                        }
+                                        return;
+                                }
+                        }
                         owner.upsert(saved.button());
                 }
+        }
+
+        /** The editor's click feedback — the same UI press the browser's pane uses. */
+        private void uiClick() {
+                Minecraft.getInstance().getSoundManager().play(
+                                SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
         }
 
         /** The icon the picker last chose, or the button's current one. */
@@ -638,6 +662,8 @@ public final class ButtonEditorScreen extends Screen {
                         int swatch = ((int) mouseX - panelLeft - PANEL_TEXT_X) / 20;
                         if (swatch >= 0 && swatch < InventoryButton.STYLE_COUNT) {
                                 form.style(swatch);
+                                uiClick();
+                                applyForm();
                                 return true;
                         }
                 }
@@ -657,6 +683,8 @@ public final class ButtonEditorScreen extends Screen {
                         int index = (iconScroll / GRID_PITCH + row) * GRID_COLUMNS + col;
                         if (col >= 0 && col < GRID_COLUMNS && index >= 0 && index < shownIcons.size()) {
                                 pickedIcon = shownIcons.get(index).configId();
+                                uiClick();
+                                applyForm();
                                 return true;
                         }
                 }
@@ -665,10 +693,15 @@ public final class ButtonEditorScreen extends Screen {
                         int slot = ((int) mouseX - panelLeft - PANEL_TEXT_X) / (width + 4);
                         if (slot == 0) {
                                 form.toggleCloseOnExecute();
+                                uiClick();
+                                applyForm();
                         } else if (slot == 1) {
                                 form.toggleEnabled();
+                                uiClick();
+                                applyForm();
                         } else if (slot == 2) {
                                 if (form.requestDelete()) {
+                                        uiClick();
                                         owner.delete(form.button().id());
                                         closePanel(false);
                                 }
