@@ -121,6 +121,9 @@ public final class ButtonEditorScreen extends Screen {
         private final ButtonDragSession drag = new ButtonDragSession();
         private ButtonEditForm form;
         private boolean panelOpen;
+        /** True while the panel's fields load a button's values — the live
+         * apply stands down so neighbors' stale text never lands. */
+        private boolean initializing;
         private IconPicker.Filter filter = IconPicker.Filter.ALL;
         private List<IconPicker.Icon> shownIcons = List.of();
         private int iconScroll;
@@ -582,6 +585,11 @@ public final class ButtonEditorScreen extends Screen {
         private void openPanel(InventoryButton button) {
                 form = new ButtonEditForm(button);
                 panelOpen = true;
+                pickedIcon = null;
+                // The field setup fires the live-apply responders with the
+                // previous button's values still in the neighbors' fields;
+                // initialization applies nothing.
+                initializing = true;
                 commandField.setValue(button.command().startsWith("/") ? button.command() : "/" + button.command());
                 commandField.moveCursorTo(commandField.getValue().length(), false);
                 commandField.setFocused(true);
@@ -589,6 +597,7 @@ public final class ButtonEditorScreen extends Screen {
                 nameField.setFocused(false);
                 iconSearchField.setValue("");
                 iconSearchField.setFocused(false);
+                initializing = false;
                 filter = IconPicker.Filter.ALL;
                 refreshIcons();
         }
@@ -604,8 +613,14 @@ public final class ButtonEditorScreen extends Screen {
                 suggestor.hide();
         }
 
+        /**
+         * Applies the working copy if it validates; the stored button stands
+         * otherwise. Fires on every keystroke now, so an unchanged save
+         * persists nothing, and while the panel's fields load a button's
+         * values it stands down entirely.
+         */
         private void applyForm() {
-                if (form == null) {
+                if (form == null || initializing) {
                         return;
                 }
                 ButtonEditForm.Result result = form.save(
