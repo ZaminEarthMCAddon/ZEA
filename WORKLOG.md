@@ -5658,3 +5658,32 @@ also proved the pane's three glitches the maintainer saw were real: the
 two-percent-blue tint, the culled mirrored arrow, and a seed whose
 timestamp ties let the diamond offers swallow the specialty shops — the
 probe now pins the seed at seven variants.
+
+## Pass: the editor answers as fast as you type (2026-11-30)
+
+The maintainer's report: the inventory editor's buttons don't feel
+responsive and don't update dynamically. The panel's whole edit model was
+deferred — the text fields, the style swatches, the icon grid and the
+toggles all wrote into a working copy that only reached the button when
+the panel closed, so the canvas preview lagged every keystroke and a
+style or icon click visibly changed nothing. Each edit now applies the
+moment it happens: the name and command fields apply through their
+responders (an unchanged save persists nothing, so keystrokes cost
+nothing), the swatches, icon tiles and toggles join them with the
+browser's UI click as feedback. Two latent staleness bugs fell out of the
+live path and got fixed in the same breath: pickedIcon never cleared
+between selections, so the next button's first keystroke inherited the
+previous button's icon, and the panel's field setup fired the live-apply
+responders while the neighboring fields still held the previous button's
+values — the panel now clears the pick and stands the apply down during
+initialization.
+
+### Verification
+
+compileJava and the unit suite green on JDK 25; the sandbox was recycled
+between passes, so the run state was rebuilt (the drive scripts, the
+Mesa user-space tree, the JDK and the generated world all re-fetched from
+their persisted recipes). The editor drive (open the editor over the
+inventory, right-click a hotbar slot, type a command and a name, click a
+style swatch and an icon tile) frames the canvas button following each
+edit.
