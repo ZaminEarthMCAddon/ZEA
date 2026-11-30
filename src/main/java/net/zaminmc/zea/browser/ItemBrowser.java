@@ -91,7 +91,7 @@ public final class ItemBrowser {
         // through at NEU's level.
         private static final int FG = 0xFF646464;
         private static final int FG_CUSTOM = 0xFF646464;
-        private static final int PANE_TINT = 0x060000FF;
+        private static final int PANE_TINT = 0xB0000000;
         /** The page pill's bevel, NEU's Color(177,177,177) and Color(50,50,50). */
         private static final int PILL_LIGHT = 0xFFB1B1B1;
         private static final int PILL_DARK = 0xFF323232;
@@ -672,16 +672,15 @@ public final class ItemBrowser {
                                 : BrowserGeometry.tabBox(m.screenWidth, m.screenHeight, Math.round(tabOffset.getValue()));
                 boolean hovered = BrowserGeometry.contains(tab[0], tab[1], tab[2], tab[3], mx, my);
                 if (open) {
-                        // Mirrored: the arrow points right — back where the
-                        // pane came from. Brighter when hovered, and the
-                        // tooltip names the action.
-                        graphics.pose().pushMatrix();
-                        graphics.pose().translate(tab[0] + tab[2], tab[1]);
-                        graphics.pose().scale(-1f, 1f);
+                        // The same arrow, riding on top of the open pane's
+                        // right edge: brighter under the cursor, and the
+                        // tooltip names the action. The draw stays
+                        // unmirrored — a mirrored pose flips the quad's
+                        // winding and the GUI pipeline culls it into
+                        // invisibility.
                         graphics.blit(RenderPipelines.GUI_TEXTURED, NeuTextures.ITEM_PANE_TAB_ARROW,
-                                        0, 0, 0f, 0f, tab[2], tab[3], tab[2], tab[3], tab[2], tab[3],
+                                        tab[0], tab[1], 0f, 0f, tab[2], tab[3], tab[2], tab[3], tab[2], tab[3],
                                         hovered ? 0xD9FFFFFF : 0x66FFFFFF);
-                        graphics.pose().popMatrix();
                         if (hovered) {
                                 graphics.setTooltipForNextFrame(Minecraft.getInstance().font,
                                                 List.of(Component.literal("Hide item list")),
